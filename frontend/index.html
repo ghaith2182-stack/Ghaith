@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Real-time gold and silver price predictions using ARIMA, XGBoost, and Prophet models with confidence intervals.">
+    <title>Precious Metals Forecast — Gold & Silver Price Predictions</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h2>Loading Market Data</h2>
+            <p id="loadingStatus">Initializing data pipeline...</p>
+        </div>
+    </div>
+
+    <div class="dashboard" id="dashboard" style="display:none;">
+        <!-- Header -->
+        <header class="header" id="mainHeader">
+            <div class="header-left">
+                <div class="logo">
+                    <span class="logo-icon">◆</span>
+                    <span class="logo-text">PRECIOUS METALS</span>
+                    <span class="logo-sub">FORECAST</span>
+                </div>
+            </div>
+            <div class="header-center">
+                <div class="metal-toggle" id="metalToggle">
+                    <button class="toggle-btn active" data-metal="gold" id="btnGold">
+                        <span class="toggle-dot gold-dot"></span>Gold
+                    </button>
+                    <button class="toggle-btn" data-metal="silver" id="btnSilver">
+                        <span class="toggle-dot silver-dot"></span>Silver
+                    </button>
+                </div>
+            </div>
+            <div class="header-right">
+                <span class="last-updated" id="lastUpdated">—</span>
+                <button class="refresh-btn" id="refreshBtn" title="Refresh data">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <main class="grid">
+            <!-- Price Hero Card -->
+            <section class="card price-hero" id="priceHero">
+                <div class="price-label" id="priceLabel">Gold Price (USD)</div>
+                <div class="price-value" id="priceValue">—</div>
+                <div class="price-change" id="priceChange">—</div>
+                <div class="price-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">Open</span>
+                        <span class="meta-value" id="metaOpen">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">High</span>
+                        <span class="meta-value" id="metaHigh">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Low</span>
+                        <span class="meta-value" id="metaLow">—</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">Volume</span>
+                        <span class="meta-value" id="metaVolume">—</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Main Price Chart -->
+            <section class="card main-chart" id="mainChartCard">
+                <div class="card-header">
+                    <h2 id="chartTitle">Price History</h2>
+                    <div class="timeframe-btns" id="timeframeBtns">
+                        <button data-period="1m">1M</button>
+                        <button data-period="3m">3M</button>
+                        <button data-period="1y">1Y</button>
+                        <button data-period="5y" class="active">5Y</button>
+                        <button data-period="all">All</button>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </section>
+
+            <!-- 7-Day Forecast -->
+            <section class="card forecast-card" id="forecast7Card">
+                <div class="card-header">
+                    <h2>7-Day Forecast</h2>
+                    <span class="badge" id="bestModel7">—</span>
+                </div>
+                <div class="chart-container chart-sm">
+                    <canvas id="forecast7Chart"></canvas>
+                </div>
+            </section>
+
+            <!-- 30-Day Forecast -->
+            <section class="card forecast-card" id="forecast30Card">
+                <div class="card-header">
+                    <h2>30-Day Forecast</h2>
+                    <span class="badge" id="bestModel30">—</span>
+                </div>
+                <div class="chart-container chart-sm">
+                    <canvas id="forecast30Chart"></canvas>
+                </div>
+            </section>
+
+            <!-- Model Comparison -->
+            <section class="card model-card" id="modelCard">
+                <div class="card-header">
+                    <h2>Model Comparison</h2>
+                </div>
+                <div class="model-table-wrap">
+                    <table class="model-table" id="modelTable">
+                        <thead>
+                            <tr>
+                                <th>Model</th>
+                                <th>MAE ($)</th>
+                                <th>RMSE ($)</th>
+                                <th>MAPE (%)</th>
+                                <th>Rank</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modelTableBody">
+                            <tr><td colspan="5" class="muted">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="chart-container chart-xs">
+                    <canvas id="modelCompareChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Macro Indicators -->
+            <section class="card macro-card" id="macroCard">
+                <div class="card-header">
+                    <h2>Market Indicators</h2>
+                </div>
+                <div class="indicator-grid" id="indicatorGrid">
+                    <!-- Filled by JS -->
+                </div>
+            </section>
+
+            <!-- Gold/Silver Ratio -->
+            <section class="card ratio-card" id="ratioCard">
+                <div class="card-header">
+                    <h2>Gold/Silver Ratio</h2>
+                    <span class="ratio-value" id="currentRatio">—</span>
+                </div>
+                <div class="chart-container chart-sm">
+                    <canvas id="ratioChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Feature Importance -->
+            <section class="card feature-card" id="featureCard">
+                <div class="card-header">
+                    <h2>Feature Importance</h2>
+                    <span class="badge badge-blue">XGBoost</span>
+                </div>
+                <div class="chart-container chart-sm">
+                    <canvas id="importanceChart"></canvas>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>⚠️ <strong>Disclaimer:</strong> Predictions are for educational and research purposes only. Not financial advice. All models have inherent limitations — always use confidence intervals for decision making.</p>
+        </footer>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/charts.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

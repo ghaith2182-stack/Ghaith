@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+
+# Data & Cache
+backend/data/cache/*.csv
+backend/data/cache/*.json
+
+# IDEs
+.vscode/
+.idea/
+
+# Environment Variables (Security!)
+.env
+gold-silver-predictor/
